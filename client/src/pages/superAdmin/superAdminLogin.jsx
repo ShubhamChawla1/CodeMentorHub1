@@ -8,7 +8,7 @@ const SuperAdminLogin = () => {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (username === "JayaSharma" && password === "JayaSharma1234") {
+    if (username === "Shubham" && password === "Shubham1234") {
       // Login successful, redirect to /super-admin
       window.location.href = "/super-admin";
     } else {

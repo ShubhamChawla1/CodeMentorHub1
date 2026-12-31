@@ -1,9 +1,9 @@
 import dns from "dns";
 import mongoose from "mongoose";
 
-// Some home/router DNS servers refuse MongoDB SRV lookups (querySrv ECONNREFUSED).
-// Public DNS keeps Atlas mongodb+srv:// connections working without changing app logic.
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
+if (process.env.VERCEL !== "1") {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+}
 
 const withDatabaseName = (uri, dbName = "lms") => {
   const cleaned = String(uri || "")
@@ -26,11 +26,26 @@ const withDatabaseName = (uri, dbName = "lms") => {
   return query ? `${withDb}?${query}` : withDb;
 };
 
-// Connect to the MongoDB database
-const connectDB = async () => {
-  mongoose.connection.on("connected", () => console.log("Database Connected"));
+let connectionPromise;
 
-  await mongoose.connect(withDatabaseName(process.env.MONGODB_URI));
+mongoose.connection.on("connected", () => console.log("Database Connected"));
+
+const connectDB = () => {
+  if (mongoose.connection.readyState === 1) {
+    return Promise.resolve(mongoose);
+  }
+
+  if (!connectionPromise) {
+    connectionPromise = mongoose
+      .connect(withDatabaseName(process.env.MONGODB_URI), {
+        serverSelectionTimeoutMS: 45000,
+      })
+      .finally(() => {
+        connectionPromise = undefined;
+      });
+  }
+
+  return connectionPromise;
 };
 
 export default connectDB;

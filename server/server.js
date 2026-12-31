@@ -13,9 +13,11 @@ import superAdminRouter from "./routes/SuperAdminRoutes.js";
 // Initialize Express
 const app = express();
 
-// Connect to database
-await connectDB();
 await connectCloudinary();
+
+connectDB().catch((error) => {
+  console.error("Initial MongoDB connection failed:", error);
+});
 
 // Middlewares
 
@@ -46,6 +48,10 @@ app.use(
     enableHandshake: false,
   })
 );
+
+app.use(["/clerk", "/stripe", "/api"], (req, res, next) => {
+  connectDB().then(() => next()).catch(next);
+});
 
 // Routes
 app.get("/", (req, res) => res.send("API Working"));
